@@ -63,14 +63,8 @@
     }
     .status-online { color:#22c55e; text-shadow:0 0 15px #22c55e; }
     .status-offline { color:#ef4444; text-shadow:0 0 15px #ef4444; }
-    @keyframes fadeIn {
-      from { opacity:0; transform:translateY(40px);} 
-      to { opacity:1; transform:translateY(0);} 
-    }
-    @keyframes slideIn {
-      from { opacity:0; transform:translateY(60px);} 
-      to { opacity:1; transform:translateY(0);} 
-    }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(40px);} to { opacity:1; transform:translateY(0);} }
+    @keyframes slideIn { from { opacity:0; transform:translateY(60px);} to { opacity:1; transform:translateY(0);} }
   </style>
 </head>
 <body>
@@ -81,34 +75,46 @@
    Change to "online" or "offline"
 ================================ */
 const SERVER_STATUS = "online";
+const OPERATOR_EMAIL = "joshadventures13@gmail.com";
 </script>
 
 <div id="app"></div>
 
 <script>
 const app = document.getElementById('app');
-
-function renderLogin() {
-  app.innerHTML = `
-  <div class="center" style="min-height:100vh;">
-    <div class="card" style="width:350px;">
-      <h2 style="text-align:center; margin-bottom:15px;">Death Breakr</h2>
-      <input id="username" placeholder="Username">
-      <input id="password" type="password" placeholder="Password">
-      <button class="btn-primary" onclick="handleAuth()">Login</button>
-      <button class="btn-outline" onclick="googleLogin()">Continue with Google</button>
-      <p style="text-align:center; margin-top:10px; cursor:pointer;" onclick="toggleMode()">No account? Create one</p>
-    </div>
-  </div>`;
-}
-
 let isLogin = true;
 
-function toggleMode(){
-  isLogin = !isLogin;
-  renderLogin();
+// Render Login / Create Account
+function renderLogin(){
+  if(isLogin){
+    app.innerHTML = `
+    <div class="center" style="min-height:100vh;">
+      <div class="card" style="width:350px;">
+        <h2 style="text-align:center; margin-bottom:15px;">Death Breakr</h2>
+        <input id="username" placeholder="Username">
+        <input id="password" type="password" placeholder="Password">
+        <button class="btn-primary" onclick="handleAuth()">Login</button>
+        <button class="btn-outline" onclick="googleLogin()">Continue with Google</button>
+        <p style="text-align:center; margin-top:10px; cursor:pointer;" onclick="toggleMode()">No account? Create one</p>
+      </div>
+    </div>`;
+  } else {
+    app.innerHTML = `
+    <div class="center" style="min-height:100vh;">
+      <div class="card" style="width:350px;">
+        <h2 style="text-align:center; margin-bottom:15px;">Create Death Breakr Account</h2>
+        <input id="new_username" placeholder="New Username">
+        <input id="new_password" type="password" placeholder="Password">
+        <button class="btn-primary" onclick="handleCreateAccount()">Create Account</button>
+        <p style="text-align:center; margin-top:10px; cursor:pointer;" onclick="toggleMode()">Back to Login</p>
+      </div>
+    </div>`;
+  }
 }
 
+function toggleMode(){ isLogin = !isLogin; renderLogin(); }
+
+// Handle Normal Login
 function handleAuth(){
   const username = document.getElementById('username').value;
   const password = document.getElementById('password').value;
@@ -116,31 +122,54 @@ function handleAuth(){
 
   let accounts = JSON.parse(localStorage.getItem('death_accounts') || '{}');
 
-  if(isLogin){
-    if(accounts[username] === password){
-      localStorage.setItem('death_user', username);
-      renderDashboard();
-    } else alert('Invalid credentials');
+  if(accounts[username] === password){
+    localStorage.setItem('death_user', username);
+    showWelcome(username);
   } else {
-    if(accounts[username]) return alert('User exists');
-    accounts[username] = password;
-    localStorage.setItem('death_accounts', JSON.stringify(accounts));
-    alert('Account created!');
-    isLogin = true;
-    renderLogin();
+    alert('Invalid credentials');
   }
 }
 
+// Simulated Google Login
 function googleLogin(){
-  localStorage.setItem('death_user','GooglePlayer');
-  renderDashboard();
+  let googleName = prompt("Enter your Google Username to login:");
+  if(!googleName) return;
+  localStorage.setItem('death_user', googleName);
+  showWelcome(googleName);
 }
 
-function logout(){
-  localStorage.removeItem('death_user');
+// Handle Create Account
+function handleCreateAccount(){
+  const username = document.getElementById('new_username').value;
+  const password = document.getElementById('new_password').value;
+  if(!username || !password) return alert('Fill all fields');
+
+  let accounts = JSON.parse(localStorage.getItem('death_accounts') || '{}');
+  if(accounts[username]) return alert('Username exists');
+
+  accounts[username] = password;
+  localStorage.setItem('death_accounts', JSON.stringify(accounts));
+  alert('Account created! You can now login.');
+  isLogin = true;
   renderLogin();
 }
 
+// Logout
+function logout(){ localStorage.removeItem('death_user'); renderLogin(); }
+
+// Show Welcome Page first time
+function showWelcome(username){
+  app.innerHTML = `
+    <div class="center" style="min-height:100vh;">
+      <div class="card" style="width:500px; text-align:center;">
+        <h2>Welcome ${username} to Death Breakr!</h2>
+        <p>Hope you enjoy the website as well as the server.</p>
+        <button class="btn-primary" onclick="renderDashboard()">Continue</button>
+      </div>
+    </div>`;
+}
+
+// Render Dashboard
 function renderDashboard(tab='dashboard'){
   const user = localStorage.getItem('death_user');
   const statusClass = SERVER_STATUS === 'online' ? 'status-online' : 'status-offline';
@@ -159,6 +188,7 @@ function renderDashboard(tab='dashboard'){
       <button onclick="renderDashboard('dashboard')">Dashboard</button>
       <button onclick="renderDashboard('features')">Features</button>
       <button onclick="renderDashboard('contact')">Email Contact</button>
+      <button onclick="renderDashboard('profile')">PROFILE</button>
     </div>
     <div class="content">
       ${renderTab(tab)}
@@ -166,7 +196,9 @@ function renderDashboard(tab='dashboard'){
   </div>`;
 }
 
+// Render Tab Content
 function renderTab(tab){
+  const user = localStorage.getItem('death_user');
   if(tab==='dashboard'){
     return `<div class='tab'>
       <div class='card'>
@@ -191,17 +223,31 @@ function renderTab(tab){
       </div>
     </div>`;
   }
-  return `<div class='tab'>
-    <div class='card'>
-      <h2>Email Contact</h2>
-      <p>For support or inquiries:</p>
-      <p style='font-weight:bold;'>joshadventures13@gmail.com</p>
-    </div>
-  </div>`;
+  if(tab==='contact'){
+    return `<div class='tab'>
+      <div class='card'>
+        <h2>Email Contact</h2>
+        <p>For support or inquiries:</p>
+        <p style='font-weight:bold;'>joshadventures13@gmail.com</p>
+      </div>
+    </div>`;
+  }
+  if(tab==='profile'){
+    return `<div class='tab'>
+      <div class='card'>
+        <h2>Profile</h2>
+        <p>Username: <strong>${user}</strong></p>
+        ${user === "joshadventures13@gmail.com" ? "<p>Operator Access: ✅</p>" : ""}
+      </div>
+    </div>`;
+  }
+  return "";
 }
 
-if(localStorage.getItem('death_user')) renderDashboard();
+// Auto render
+if(localStorage.getItem('death_user')) showWelcome(localStorage.getItem('death_user'));
 else renderLogin();
+
 </script>
 
 </body>
